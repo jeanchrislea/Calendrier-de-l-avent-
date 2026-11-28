@@ -40,7 +40,7 @@ const SUPABASE_KEY='sb_publishable_RspZzFH_XbO_6GH68HUQow_FKse2Wl6';
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const TEST=false;
-const MODE=TEST?'test':'prod',KEY='adv-'+MODE,YEAR=2026,BASE=[60,40,20];
+const MODE=TEST?'test':'prod',KEY='adv-'+MODE,YEAR=2026,OPEN_H=8,BASE=[60,40,20];
 const DEF=(()=>{try{return JSON.parse(document.getElementById('data').textContent).riddles}catch(e){return{}}})();
 const IC=['🎄','🎁','⭐','🔔','🦌','🎅','⛄','❄️','🕯️','🧦','🍪','🥛','🍬','🧣','🧤','🛷','🎶','🍫','🍊','🌟','🍭','🥂','🎀','🤶'];
 const TYPES=['Énigme','Rébus','Charade','Mot mystère','Code','Logique'];
@@ -69,7 +69,7 @@ let sb=null,DBR={},P=[],ANS={},PASS=null,view='cal',sel=null,preview=false,pv={}
 const R=d=>{const r=DBR[d],f=DEF[d];if(r)return{type:r.type,text:r.enonce,h1:r.h1,h2:r.h2,hashes:r.hashes||[],grid:r.grid,img:r.img||f?.img||''};return f};
 const st=d=>(preview?pv[d]:L.d[d])||{h:0};
 const put=(d,v)=>{if(preview)pv[d]=v;else{L.d[d]=v;lset(KEY,L);if(v.ok||v.fail)syncMe()}};
-const openAt=d=>TEST?(st(d).o||Date.now()):new Date(YEAR,11,d).getTime();
+const openAt=d=>TEST?(st(d).o||Date.now()):new Date(YEAR,11,d,OPEN_H).getTime();
 const isOpen=d=>preview||Date.now()>=openAt(d);
 const isClosed=d=>!preview&&Date.now()>=openAt(d)+3*864e5;
 const potential=d=>BASE[st(d).h]+bonus((Date.now()-openAt(d))/36e5);
@@ -112,7 +112,7 @@ function vCal(){
    if(s.h>=1)h+='<p>💡 <i>'+esc(r.h1)+'</i></p>';if(s.h>=2)h+='<p>💡💡 <i>'+esc(r.h2)+'</i></p>';
    if(s.ok)h+='<p class="ok">Bravo, trouvé ! +'+s.p+' pts</p>';
    else if(s.fail)h+='<p class="ko">Réponse incorrecte : cette case est terminée (0 pt).</p>';
-   else h+='<input id="ans" placeholder="Ta réponse (une seule tentative)"><button class="pri" onclick="check()">Valider définitivement</button> '+(s.h<2?'<button onclick="hint()">Indice '+(s.h+1)+'</button>':'')+'<p class="mut">Points possibles maintenant : '+potential(sel)+' · une seule réponse · '+(TEST?'case fermée 3 jours après ta première ouverture':'accessible jusqu’au '+(sel+2)+' déc. à minuit')+'</p>';
+   else h+='<input id="ans" placeholder="Ta réponse (une seule tentative)"><button class="pri" onclick="check()">Valider définitivement</button> '+(s.h<2?'<button onclick="hint()">Indice '+(s.h+1)+'</button>':'')+'<p class="mut">Points possibles maintenant : '+potential(sel)+' · une seule réponse · '+(TEST?'case fermée 3 jours après ta première ouverture':'accessible jusqu’au '+(sel+3)+' déc. à '+OPEN_H+' h')+'</p>';
    h+='<p class="ok">'+esc(msg)+'</p>'}
   h+='</div>'}
  return h}
@@ -141,7 +141,7 @@ async function check(){
 function vRank(){
  const l=P.slice().sort((a,b)=>b.points-a.points);
  return '<div class="card"><table><tr><th>#</th><th>Joueur</th><th>Cases</th><th>Points</th></tr>'+l.map((p,i)=>'<tr class="'+(p.id===L.id?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+p.cases+'</td><td><b>'+p.points+'</b></td></tr>').join('')+'</table>'+(l.length?'':'<p class="mut">Aucun joueur pour l’instant.</p>')+(sb?'':'<p class="ko">Classement indisponible : la base de données n’est pas connectée.</p>')+'</div>'}
-function vRules(){return '<div class="card"><p>Une case s’ouvre chaque jour du 1er au 24 décembre à minuit. Trouve la réponse pour marquer des points.</p><p><b>Points de base</b> : 60 sans indice, 40 avec 1 indice, 20 avec 2 indices.</p><p><b>Bonus de rapidité</b> (depuis l’ouverture de la case) : +40 dans la 1re heure, +25 dans les 6 heures, +10 dans les 24 heures, 0 ensuite.</p><p>Maximum : 100 points par case, 2 400 au total. Une seule réponse est acceptée par case : une erreur et la case est terminée (0 point). Chaque case reste accessible 3 jours (jusqu’à minuit le 3e jour), puis se ferme. Accents et majuscules sont ignorés.</p><p>Ta progression est enregistrée dans ce navigateur : joue toujours depuis le même appareil. Le classement se met à jour automatiquement.</p></div>'}
+function vRules(){return '<div class="card"><p>Une case s’ouvre chaque jour du 1er au 24 décembre à 8 h du matin. Trouve la réponse pour marquer des points.</p><p><b>Points de base</b> : 60 sans indice, 40 avec 1 indice, 20 avec 2 indices.</p><p><b>Bonus de rapidité</b> (depuis l’ouverture de la case) : +40 dans la 1re heure, +25 dans les 6 heures, +10 dans les 24 heures, 0 ensuite.</p><p>Maximum : 100 points par case, 2 400 au total. Une seule réponse est acceptée par case : une erreur et la case est terminée (0 point). Chaque case reste accessible 72 heures après son ouverture, puis se ferme. Accents et majuscules sont ignorés.</p><p>Ta progression est enregistrée dans ce navigateur : joue toujours depuis le même appareil. Le classement se met à jour automatiquement.</p></div>'}
 /* ---------- Organisateur (#orga) ---------- */
 function vAdmin(){
  if(!sb)return '<div class="card">Base de données non connectée : colle ton URL et ta clé publique Supabase en haut du fichier.</div>';
